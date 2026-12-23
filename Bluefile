@@ -1,4 +1,4 @@
-package("bidama-moji", "0.1.0")
+package("bidama-moji", "0.1.1")
 
 packages("bidamas")
 tool("duckdb")

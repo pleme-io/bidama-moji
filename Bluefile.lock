@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:f8cb2f0bc2d229ace4454c13fcaf00c5c14af9dd3e53e06b28ceb7e5889e8cb9",
+  "bluefile_b3": "b3:fb63db943c560238864436546d91a3b9fd07075eab55efbfc82ead4e4e89cb7c",
   "manifest": {
     "schema": 1,
     "name": "bidama-moji",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "needs": {},
     "when": "anytime",
     "sources": {},

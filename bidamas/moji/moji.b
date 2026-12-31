@@ -933,12 +933,6 @@ test "a cut at a separator or an affix is the cut letter by letter, over every s
   assert differ == []
 end
 
-def cuts_ms(text)
-  began = now_ms
-  map((_i) -> [lines(text), strip_suffix(text, line_break)], range(10))
-  now_ms - began
-end
-
 test "a long text is cut into its lines without taking it apart letter by letter", {
   allow: [:clock]
 }
@@ -946,7 +940,12 @@ test "a long text is cut into its lines without taking it apart letter by letter
     map((_i) -> join(map((_k) -> "0123456789", range(20)), ""), range(5000))
   )
   assert length(lines(long)) == 5000
-  assert any?((_try) -> cuts_ms(long) < 500, range(3))
+  took = fn()
+    began = now_ms
+    map((_i) -> [lines(long), strip_suffix(long, line_break)], range(10))
+    now_ms - began
+  end
+  assert any?((_try) -> took() < 500, range(3))
 end
 
 test "env_key builds a variable name or a prefix from parts"

@@ -242,7 +242,11 @@ rather than an oversight.
     before_first("", "=") #=> ""
 """
 def before_first(s, sep)
-  before_cut(s, char_index(s, sep))
+  if sep == ""
+    before_cut(s, char_index(s, sep))
+  else
+    split(s, sep)[0]
+  end
 end
 
 @doc """
@@ -274,7 +278,11 @@ def after_cut(s, sep, i)
 end
 
 def after_first(s, sep)
-  after_cut(s, sep, char_index(s, sep))
+  if sep == ""
+    after_cut(s, sep, char_index(s, sep))
+  else
+    join(drop(1, split(s, sep)), sep)
+  end
 end
 
 @doc """
@@ -448,18 +456,25 @@ length(p) characters off a string that never had the prefix.
     strip_prefix("aab", "a") #=> "ab"
 """
 def strip_prefix(s, p)
-  if starts_with(s, p)
-    drop_chars(s, length(p))
+  if p != "" and starts_with(s, p)
+    after_first(s, p)
   else
     s
   end
 end
 
 def strip_suffix(s, p)
-  if ends_with(s, p)
-    take_chars(s, length(s) - length(p))
+  parts = if p != "" and ends_with(s, p)
+    split(s, p)
   else
+    []
+  end
+  if parts == []
     s
+  elsif parts[length(parts) - 1] == ""
+    join(take(length(parts) - 1, parts), p)
+  else
+    take_chars(s, length(s) - length(p))
   end
 end
 
@@ -863,6 +878,75 @@ joined by underscores; an empty last part leaves a trailing underscore, a prefix
 """
 def env_key(parts)
   upper_snake(join(parts, "-"))
+end
+
+def every_text(letters, n)
+  if n == 0
+    [""]
+  else
+    shorter = every_text(letters, n - 1)
+    distinct(
+      append(
+        shorter,
+        flatten(map((w) -> map((c) -> "#{w}#{c}", letters), shorter))
+      )
+    )
+  end
+end
+
+def cut_by_letters(s, sep)
+  at = char_index(s, sep)
+  [
+    before_cut(s, at),
+    after_cut(s, sep, at),
+    if starts_with?(s, sep)
+      drop_chars(s, length(sep))
+    else
+      s
+    end,
+    if ends_with?(s, sep)
+      take_chars(s, length(s) - length(sep))
+    else
+      s
+    end
+  ]
+end
+
+test "a cut at a separator or an affix is the cut letter by letter, over every short text and every separator that overlaps itself"
+  texts = every_text(["a", "b", "é", line_break], 4)
+  differ = filter(
+    fn(sep)
+      any?(
+        fn(s)
+          [
+            before_first(s, sep),
+            after_first(s, sep),
+            strip_prefix(s, sep),
+            strip_suffix(s, sep)
+          ] != cut_by_letters(s, sep)
+        end,
+        texts
+      )
+    end,
+    ["", "a", "aa", "ab", "aba", "bb", "é", line_break]
+  )
+  assert differ == []
+end
+
+def cuts_ms(text)
+  began = now_ms
+  map((_i) -> [lines(text), strip_suffix(text, line_break)], range(10))
+  now_ms - began
+end
+
+test "a long text is cut into its lines without taking it apart letter by letter", {
+  allow: [:clock]
+}
+  long = unlines(
+    map((_i) -> join(map((_k) -> "0123456789", range(20)), ""), range(5000))
+  )
+  assert length(lines(long)) == 5000
+  assert any?((_try) -> cuts_ms(long) < 500, range(3))
 end
 
 test "env_key builds a variable name or a prefix from parts"
